@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>SecurePass — 2FA Vault</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg0: #050b18;
+      --bg1: #080f20;
+      --surface: rgba(255,255,255,0.045);
+      --surface-hover: rgba(255,255,255,0.075);
+      --glass: rgba(10,22,50,0.72);
+      --border: rgba(100,160,255,0.12);
+      --border-glow: rgba(100,170,255,0.3);
+      --blue: #4da6ff;
+      --blue-dim: rgba(77,166,255,0.15);
+      --blue-glow: rgba(77,166,255,0.35);
+      --cyan: #00e5ff;
+      --green: #00e676;
+      --green-dim: rgba(0,230,118,0.12);
+      --red: #ff4f5e;
+      --red-dim: rgba(255,79,94,0.15);
+      --amber: #ffb300;
+      --text: #e8f0ff;
+      --text-muted: rgba(200,220,255,0.55);
+      --text-hint: rgba(200,220,255,0.3);
+      --radius: 14px;switchTab('login'); document.getElementById('email').value = email;switchTab('login'); document.getElementById('email').value = email;switchTab('login'); document.getElementById('email').value = email;
+      --radius-lg: 22px;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      background: var(--bg0);
+      font-family: 'Sora', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      padding: 1rem;
+    }
+
+    /* ── Animated background ── */
+    .bg-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.18;
+      pointer-events: none;
+      z-index: 0;
+      animation: drift 12s ease-in-out infinite alternate;
+    }
+    .bg-orb.o1 { width: 600px; height: 600px; background: #1a50ff; top: -180px; left: -200px; animation-delay: 0s; }
+    .bg-orb.o2 { width: 500px; height: 500px; background: #00d4ff; bottom: -150px; right: -150px; animation-delay: -4s; }
+    .bg-orb.o3 { width: 350px; height: 350px; background: #7b2fff; top: 40%; left: 30%; animation-delay: -8s; opacity: 0.1; }
+
+    @keyframes drift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(40px, 30px) scale(1.08); }
+    }
+
+    /* Floating particles */
+    .particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .particle {
+      position: absolute;
+      width: 2px; height: 2px;
+      border-radius: 50%;
+      background: rgba(100,180,255,0.5);
+      animation: floatUp linear infinite;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(100vh) scale(0); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 0.3; }
+      100% { transform: translateY(-10vh) scale(1.5); opacity: 0; }
+    }
+
+    /* ── Grid scanline overlay ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: linear-gradient(rgba(100,160,255,0.02) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(100,160,255,0.02) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Main card ── */
+    .card {
+      position: relative;
+      z-index: 10;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem 1.75rem;
+      width: 100%;
+      max-width: 440px;
+      box-shadow:
+        0 0 0 1px rgba(100,160,255,0.05),
+        0 30px 80px rgba(0,0,30,0.7),
+        0 0 60px rgba(40,100,255,0.07),
+        inset 0 1px 0 rgba(255,255,255,0.06);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      animation: cardFloat 6s ease-in-out infinite;
+    }
+    @keyframes cardFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    /* Glow ring on card */
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: calc(var(--radius-lg) + 1px);
+      background: linear-gradient(135deg, rgba(77,166,255,0.2), transparent 50%, rgba(0,229,255,0.1));
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    /* ── Logo ── */
+    .logo { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; }
+    .logo-icon {
+      width: 42px; height: 42px; min-width: 42px;
+      background: linear-gradient(135deg, #1a6fff, #00b8d9);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 18px;
+      box-shadow: 0 4px 20px rgba(26,111,255,0.45);
+      animation: iconPulse 3s ease-in-out infinite;
+    }
+    @keyframes iconPulse {
+      0%, 100% { box-shadow: 0 4px 20px rgba(26,111,255,0.45); }
+      50% { box-shadow: 0 4px 30px rgba(26,111,255,0.75), 0 0 0 6px rgba(26,111,255,0.1); }
+    }
+    .logo-name { font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+    .logo-tag { font-size: 11px; color: var(--text-muted); font-weight: 400; }
+
+    /* ── Steps ── */
+    .steps { display: flex; align-items: center; margin-bottom: 1.5rem; }
+    .step { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-hint); white-space: nowrap; font-weight: 500; letter-spacing: 0.3px; text-transform: uppercase; }
+    .step.active { color: var(--blue); }
+    .step.done { color: var(--green); }
+    .step-num {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: 1.5px solid currentColor;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700; flex-shrink: 0;
+      transition: all 0.3s;
+    }
+    .step.done .step-num { background: var(--green); border-color: var(--green); color: #000; }
+    .step.active .step-num {
+      background: var(--blue); border-color: var(--blue); color: #fff;
+      box-shadow: 0 0 12px var(--blue-glow);
+    }
+    .step-line { flex: 1; height: 1px; background: var(--border); margin: 0 8px; }
+
+    /* ── Typography ── */
+    h2 { font-size: 21px; font-weight: 700; color: var(--text); margin-bottom: 6px; letter-spacing: -0.5px; }
+    .subtitle { font-size: 13.5px; color: var(--text-muted); line-height: 1.65; margin-bottom: 1.25rem; }
+
+    /* ── Fields ── */
+    .field { margin-bottom: 0.9rem; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 7px; text-transform: uppercase; letter-spacing: 0.6px; }
+    .input-wrap { position: relative; }
+    .input-wrap .input-icon {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      color: var(--text-hint); font-size: 14px; pointer-events: none;
+      transition: color 0.2s;
+    }
+    .field input {
+      width: 100%;
+      padding: 12px 14px 12px 40px;
+      font-size: 15px;
+      font-family: 'Sora', sans-serif;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+      -webkit-appearance: none;
+    }
+    .field input::placeholder { color: var(--text-hint); }
+    .field input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-dim), 0 0 20px rgba(77,166,255,0.08);
+      background: rgba(77,166,255,0.06);
+    }
+    .field input:focus + .input-icon,
+    .input-wrap:focus-within .input-icon { color: var(--blue); }
+
+    /* Eye toggle */
+    .eye-btn {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--text-hint); cursor: pointer;
+      font-size: 14px; padding: 4px; transition: color 0.2s;
+    }
+    .eye-btn:hover { color: var(--blue); }
+
+    /* ── Buttons ── */
+    .btn {
+      width: 100%;
+      padding: 13px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'Sora', sans-serif;
+      letter-spacing: 0.3px;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      min-height: 48px;
+      transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+      position: relative; overflow: hidden;
+    }
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #1a6fff, #00b8d9);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(26,111,255,0.35);
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(26,111,255,0.5);
+    }
+    .btn-primary:active:not(:disabled) { transform: translateY(0); }
+    .btn-primary:disabled { background: rgba(255,255,255,0.08); color: var(--text-hint); cursor: not-allowed; box-shadow: none; }
+
+    .btn-ghost {
+      background: rgba(255,255,255,0.05);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.09); color: var(--text); transform: translateY(-1px); }
+
+    .btn .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.25); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Email pill ── */
+    .email-pill {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--blue-dim);
+      border: 1px solid rgba(77,166,255,0.2);
+      border-radius: var(--radius);
+      padding: 10px 14px; margin-bottom: 1.1rem;
+      font-size: 13px; color: var(--blue);
+      word-break: break-all;
+    }
+
+    /* ── OTP boxes ── */
+    .otp-row { display: flex; gap: 8px; justify-content: center; margin: 1.1rem 0 0.4rem; }
+    .otp-box {
+      flex: 1; min-width: 0; max-width: 54px;
+      aspect-ratio: 5 / 6;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-size: clamp(18px, 5vw, 26px);
+      font-weight: 700; text-align: center;
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+      caret-color: transparent;
+      -webkit-appearance: none;
+      padding: 0;
+    }
+    .otp-box:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-dim), 0 0 15px rgba(77,166,255,0.15);
+      background: rgba(77,166,255,0.08);
+    }
+    .otp-box.filled { border-color: var(--blue); background: rgba(77,166,255,0.1); color: var(--blue); }
+    .otp-box.error { border-color: var(--red); background: var(--red-dim); color: var(--red); animation: shake 0.35s; }
+    .otp-box.success { border-color: var(--green); background: var(--green-dim); color: var(--green); }
+    .otp-box:disabled { background: rgba(255,255,255,0.02); color: var(--text-hint); border-color: rgba(255,255,255,0.05); cursor: not-allowed; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+
+    /* ── Timer ── */
+    .timer-wrap { margin: 0.9rem 0 0.4rem; }
+    .timer-track { background: rgba(255,255,255,0.07); border-radius: 999px; height: 4px; overflow: hidden; }
+    .timer-fill { height: 4px; border-radius: 999px; width: 100%; background: var(--blue); transition: background 0.5s; }
+    .timer-label { font-size: 12px; color: var(--text-hint); text-align: center; margin-top: 6px; }
+    .timer-label b { color: var(--text-muted); font-family: 'Space Mono', monospace; }
+
+    /* ── Messages ── */
+    .msg { font-size: 12.5px; text-align: center; min-height: 18px; margin: 0.4rem 0; line-height: 1.4; }
+    .msg.error { color: var(--red); }
+    .msg.success { color: var(--green); }
+
+    .resend-row { text-align: center; margin-top: 0.75rem; font-size: 13px; color: var(--text-muted); }
+    .resend-btn { background: none; border: none; color: var(--blue); cursor: pointer; font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; touch-action: manipulation; padding: 4px; min-height: 44px; }
+    .resend-btn:disabled { color: var(--text-hint); text-decoration: none; cursor: not-allowed; }
+
+    /* ── Success screen ── */
+    .success-wrap { text-align: center; padding: 0.5rem 0; }
+    .success-circle {
+      width: 76px; height: 76px;
+      background: var(--green-dim);
+      border: 1px solid rgba(0,230,118,0.25);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 1.25rem;
+      font-size: 32px; color: var(--green);
+      box-shadow: 0 0 40px rgba(0,230,118,0.2);
+      animation: successPulse 2s ease-in-out infinite;
+    }
+    @keyframes successPulse {
+      0%, 100% { box-shadow: 0 0 30px rgba(0,230,118,0.15); }
+      50% { box-shadow: 0 0 50px rgba(0,230,118,0.35), 0 0 0 10px rgba(0,230,118,0.05); }
+    }
+    .meta-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); margin-top: 1rem; }
+    .meta-row span { display: flex; align-items: center; gap: 5px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--blue-dim);
+      border: 1px solid rgba(77,166,255,0.2);
+      color: var(--blue); font-size: 11px; font-weight: 600;
+      padding: 5px 14px; border-radius: 999px; margin-top: 1rem;
+      letter-spacing: 0.4px;
+    }
+
+    .divider { height: 1px; background: var(--border); margin: 1.5rem 0; }
+
+    .sending-overlay {
+      display: none; align-items: center; justify-content: center; gap: 10px;
+      padding: 0.9rem; font-size: 13px; color: var(--text-muted);
+    }
+    .sending-overlay.visible { display: flex; }
+    .sending-overlay .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.1); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+
+    /* ── Screens ── */
+    .screen { display: none; animation: fadeSlide 0.35s ease; }
+    .screen.active { display: block; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ══════════════════════════════════════════
+       VAULT SCREEN
+    ══════════════════════════════════════════ */
+    .vault-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+    .vault-title { font-size: 18px; font-weight: 700; color: var(--text); }
+    .vault-count { font-size: 11px; color: var(--text-hint); font-family: 'Space Mono', monospace; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; }
+
+    .vault-list { display: flex; flex-direction: column; gap: 10px; max-height: 320px; overflow-y: auto; margin-bottom: 1.1rem; scrollbar-width: thin; scrollbar-color: rgba(77,166,255,0.2) transparent; }
+    .vault-list::-webkit-scrollbar { width: 4px; }
+    .vault-list::-webkit-scrollbar-thumb { background: rgba(77,166,255,0.2); border-radius: 2px; }
+
+    .vault-empty {
+      text-align: center; padding: 2rem 1rem; color: var(--text-hint); font-size: 13px;
+      border: 1px dashed rgba(100,160,255,0.12); border-radius: var(--radius);
+    }
+    .vault-empty i { font-size: 28px; margin-bottom: 0.6rem; display: block; opacity: 0.4; }
+
+    .account-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex; align-items: center; gap: 12px;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+      position: relative;
+    }
+    .account-card:hover {
+      background: rgba(77,166,255,0.06);
+      border-color: rgba(77,166,255,0.25);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0,0,30,0.3);
+    }
+    .account-card.selected {
+      background: var(--blue-dim);
+      border-color: rgba(77,166,255,0.4);
+      box-shadow: 0 0 20px rgba(77,166,255,0.1);
+    }
+    .acc-avatar {
+      width: 38px; height: 38px; min-width: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1a6fff, #00b8d9);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 700; color: #fff;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .acc-info { flex: 1; min-width: 0; }
+    .acc-email { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .acc-pass { font-size: 11px; color: var(--text-hint); font-family: 'Space Mono', monospace; margin-top: 2px; }
+    .acc-actions { display: flex; gap: 4px; }
+    .acc-btn {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      background: none; border: 1px solid transparent;
+      color: var(--text-hint); cursor: pointer; font-size: 11px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .acc-btn:hover { background: rgba(255,255,255,0.07); border-color: var(--border); color: var(--text); }
+    .acc-btn.del:hover { background: var(--red-dim); border-color: rgba(255,79,94,0.2); color: var(--red); }
+    .acc-btn.login-btn-small { color: var(--blue); }
+    .acc-btn.login-btn-small:hover { background: var(--blue-dim); border-color: rgba(77,166,255,0.2); }
+
+    /* Add account form */
+    .add-form {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem;
+      margin-top: 0.5rem;
+      display: none;
+      animation: fadeSlide 0.25s ease;
+    }
+    .add-form.open { display: block; }
+    .add-form .form-title { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 0.75rem; }
+    .add-form .field { margin-bottom: 0.75rem; }
+    .add-form .field label { font-size: 11px; }
+    .add-form .field input { font-size: 14px; padding: 10px 12px 10px 36px; }
+    .add-form .form-btns { display: flex; gap: 8px; }
+    .add-form .form-btns .btn { font-size: 13px; min-height: 40px; }
+
+    .btn-add-acc {
+      width: 100%;
+      padding: 11px;
+      font-size: 13px; font-weight: 600; font-family: 'Sora', sans-serif;
+      border: 1px dashed rgba(77,166,255,0.25);
+      border-radius: var(--radius);
+      background: rgba(77,166,255,0.04);
+      color: var(--blue);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+      touch-action: manipulation;
+    }
+    .btn-add-acc:hover { background: var(--blue-dim); border-color: rgba(77,166,255,0.4); transform: translateY(-1px); }
+
+    /* Separator */
+    .vault-sep { display: flex; align-items: center; gap: 10px; margin: 1rem 0 0.6rem; }
+    .vault-sep span { font-size: 11px; color: var(--text-hint); white-space: nowrap; }
+    .vault-sep::before, .vault-sep::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    @media (max-width: 480px) {
+      body { padding: 0.75rem; align-items: flex-start; padding-top: 1.5rem; }
+      .card { padding: 1.5rem 1.25rem; animation: none; }
+      .step span { display: none; }
+      .otp-row { gap: 6px; }
+    }
+    @media (max-width: 360px) {
+      .card { padding: 1.25rem 0.9rem; }
+      .logo-tag { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card { animation: none; }
+      .bg-orb { animation: none; }
+      .particle { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Background atmosphere -->
+<div class="bg-orb o1"></div>
+<div class="bg-orb o2"></div>
+<div class="bg-orb o3"></div>
+<div class="particles" id="particles"></div>
+
+<div class="card">
+
+  <div class="logo">
+    <div class="logo-icon"><i class="fa-solid fa-shield-halved"></i></div>
+    <div>
+      <div class="logo-name">SecurePass</div>
+      <div class="logo-tag">2FA Vault · Multi-account</div>
+    </div>
+  </div>
+
+  <div class="steps">
+    <div class="step active" id="step1"><div class="step-num">1</div><span>Vault</span></div>
+    <div class="step-line"></div>
+    <div class="step" id="step2"><div class="step-num">2</div><span>Verify</span></div>
+    <div class="step-line"></div>
+    <div class="step" id="step3"><div class="step-num">3</div><span>Access</span></div>
+  </div>
+
+  <!-- ─── SCREEN 1: Vault (account list + login) ─── -->
+  <div class="screen active" id="screen-vault">
+    <div class="vault-header">
+      <div class="vault-title">Your Accounts</div>
+      <div class="vault-count" id="vault-count">0 accounts</div>
+    </div>
+
+    <div class="vault-list" id="vault-list">
+      <div class="vault-empty" id="vault-empty">
+        <i class="fa-solid fa-vault"></i>
+        No accounts yet. Add one below to get started.
+      </div>
+    </div>
+
+    <!-- Add account collapsible -->
+    <button class="btn-add-acc" id="toggle-add-btn" onclick="toggleAddForm()">
+      <i class="fa-solid fa-plus"></i> Add Account
+    </button>
+
+    <div class="add-form" id="add-form">
+      <div class="form-title"><i class="fa-solid fa-user-plus"></i> &nbsp;New Account</div>
+      <div class="field">
+        <label>Email address</label>
+        <div class="input-wrap">
+          <input type="email" id="add-email" placeholder="you@example.com" inputmode="email" autocomplete="email" />
+          <i class="fa-solid fa-envelope input-icon"></i>
+        </div>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <div class="input-wrap">
+          <input type="password" id="add-password" placeholder="••••••••" autocomplete="new-password" />
+          <i class="fa-solid fa-lock input-icon"></i>
+          <button class="eye-btn" type="button" onclick="toggleEye('add-password', this)"><i class="fa-solid fa-eye"></i></button>
+        </div>
+      </div>
+      <div class="msg error" id="add-msg"></div>
+      <div class="form-btns">
+        <button class="btn btn-ghost" onclick="toggleAddForm()" style="flex:1">Cancel</button>
+        <button class="btn btn-primary" onclick="addAccount()" style="flex:2"><i class="fa-solid fa-plus"></i> Save Account</button>
+      </div>
+    </div>
+
+    <div class="vault-sep" id="login-sep" style="display:none"><span>selected account</span></div>
+
+    <!-- Login for selected account -->
+    <div id="login-section" style="display:none">
+      <div class="msg error" id="login-msg"></div>
+      <div class="sending-overlay" id="sending-overlay">
+        <div class="spinner"></div>
+        <span>Sending code to your email…</span>
+      </div>
+      <button class="btn btn-primary" id="login-btn" onclick="handleLogin()">
+        <i class="fa-solid fa-arrow-right-to-bracket"></i>
+        <span>Login &amp; Send OTP</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ─── SCREEN 2: OTP ─── -->
+  <div class="screen" id="screen-otp">
+    <h2>Verify your identity</h2>
+    <p class="subtitle">Enter the 6-digit code we sent to your email address.</p>
+    <div class="email-pill">
+      <i class="fa-solid fa-envelope" style="font-size:14px"></i>
+      <span>Code sent to <strong id="otp-email"></strong></span>
+    </div>
+
+    <div class="timer-wrap">
+      <div class="timer-track"><div class="timer-fill" id="timer-fill"></div></div>
+      <div class="timer-label">Expires in <b id="timer-text">2:00</b></div>
+    </div>
+
+    <div class="otp-row">
+      <input class="otp-box" id="o0" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="one-time-code" />
+      <input class="otp-box" id="o1" maxlength="1" inputmode="numeric" pattern="[0-9]" />
+      <input class="otp-box" id="o2" maxlength="1" inputmode="numeric" pattern="[0-9]" />
+      <input class="otp-box" id="o3" maxlength="1" inputmode="numeric" pattern="[0-9]" />
+      <input class="otp-box" id="o4" maxlength="1" inputmode="numeric" pattern="[0-9]" />
+      <input class="otp-box" id="o5" maxlength="1" inputmode="numeric" pattern="[0-9]" />
+    </div>
+
+    <div class="msg error" id="otp-msg"></div>
+    <button class="btn btn-primary" id="verify-btn" onclick="handleVerify()" disabled style="margin-top:1rem">
+      <span>Verify code</span>
+    </button>
+    <div class="resend-row">
+      Didn't get it? <button class="resend-btn" id="resend-btn" onclick="handleResend()" disabled>Resend code</button>
+    </div>
+  </div>
+
+  <!-- ─── SCREEN 3: Success ─── -->
+  <div class="screen" id="screen-success">
+    <div class="success-wrap">
+      <div class="success-circle"><i class="fa-solid fa-check"></i></div>
+      <h2>Identity verified!</h2>
+      <p class="subtitle" style="margin-top:6px">You've authenticated successfully with two-factor verification.</p>
+      <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:left;margin-top:1rem;">
+        <div style="font-size:11px;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Session info</div>
+        <div class="meta-row" style="justify-content:flex-start;margin-top:0;">
+          <span><i class="fa-regular fa-clock"></i> Just now</span>
+          <span><i class="fa-solid fa-globe"></i> Web browser</span>
+          <span><i class="fa-solid fa-location-dot"></i> Lagos, NG</span>
+        </div>
+      </div>
+      <div class="badge"><i class="fa-solid fa-shield-halved"></i> 2FA protected session</div>
+      <button class="btn btn-primary" onclick="resetApp()" style="margin-top:1.5rem">
+        <i class="fa-solid fa-vault"></i> Back to Vault
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  /* ══════════════════════════════════════════
+     CONFIG
+  ══════════════════════════════════════════ */
+  const API_BASE = 'http://localhost:3001/api';
+  const VAULT_KEY = 'securepass_vault_v1';
+  let userEmail = '';
+  let timerInterval = null;
+  let secondsLeft = 120;
+  let selectedAccount = null;
+  let addFormOpen = false;
+
+  /* ══════════════════════════════════════════
+     PARTICLES
+  ══════════════════════════════════════════ */
+  (function spawnParticles() {
+    const container = document.getElementById('particles');
+    for (let i = 0; i < 22; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const size = Math.random() * 3 + 1;
+      p.style.cssText = `
+        left: ${Math.random() * 100}%;
+        width: ${size}px; height: ${size}px;
+        animation-duration: ${10 + Math.random() * 20}s;
+        animation-delay: ${-Math.random() * 25}s;
+        opacity: ${0.2 + Math.random() * 0.5};
+      `;
+      container.appendChild(p);
+    }
+  })();
+
+  /* ══════════════════════════════════════════
+     VAULT (localStorage)
+  ══════════════════════════════════════════ */
+  function loadVault() {
+    try { return JSON.parse(localStorage.getItem(VAULT_KEY)) || []; }
+    catch { return []; }
+  }
+
+  function saveVault(accounts) {
+    localStorage.setItem(VAULT_KEY, JSON.stringify(accounts));
+  }
+
+  function getAvatarLetter(email) {
+    return (email || '?')[0].toUpperCase();
+  }
+
+  function maskPassword(pass) {
+    if (!pass) return '—';
+    return '•'.repeat(Math.min(pass.length, 10));
+  }
+
+  function renderVault() {
+    const accounts = loadVault();
+    const list = document.getElementById('vault-list');
+    const empty = document.getElementById('vault-empty');
+    const countEl = document.getElementById('vault-count');
+
+    countEl.textContent = `${accounts.length} account${accounts.length !== 1 ? 's' : ''}`;
+
+    // Clear existing account cards (keep empty state)
+    list.innerHTML = '';
+
+    if (accounts.length === 0) {
+      list.innerHTML = `<div class="vault-empty" id="vault-empty">
+        <i class="fa-solid fa-vault"></i>
+        No accounts yet. Add one below to get started.
+      </div>`;
+      hideLoginSection();
+      return;
+    }
+
+    accounts.forEach((acc, idx) => {
+      const card = document.createElement('div');
+      card.className = 'account-card' + (selectedAccount === idx ? ' selected' : '');
+      card.dataset.idx = idx;
+      card.innerHTML = `
+        <div class="acc-avatar" style="background:${avatarGradient(acc.email)}">${getAvatarLetter(acc.email)}</div>
+        <div class="acc-info">
+          <div class="acc-email" title="${acc.email}">${acc.email}</div>
+          <div class="acc-pass" id="pass-display-${idx}">${maskPassword(acc.password)}</div>
+        </div>
+        <div class="acc-actions">
+          <button class="acc-btn" title="Show/hide password" onclick="togglePassDisplay(event,${idx},'${encodeURIComponent(acc.password)}')">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+          <button class="acc-btn del" title="Delete account" onclick="deleteAccount(event,${idx})">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>
+      `;
+      card.addEventListener('click', () => selectAccount(idx));
+      list.appendChild(card);
+    });
+
+    if (selectedAccount !== null && selectedAccount < accounts.length) {
+      showLoginSection();
+    }
+  }
+
+  function avatarGradient(email) {
+    const hue = [...email].reduce((acc, c) => acc + c.charCodeAt(0), 0) % 360;
+    return `linear-gradient(135deg, hsl(${hue},70%,40%), hsl(${(hue+40)%360},80%,55%))`;
+  }
+
+  function selectAccount(idx) {
+    selectedAccount = idx;
+    renderVault();
+    showLoginSection();
+    document.getElementById('login-msg').textContent = '';
+  }
+
+  function showLoginSection() {
+    document.getElementById('login-sep').style.display = 'flex';
+    document.getElementById('login-section').style.display = 'block';
+  }
+
+  function hideLoginSection() {
+    selectedAccount = null;
+    document.getElementById('login-sep').style.display = 'none';
+    document.getElementById('login-section').style.display = 'none';
+  }
+
+  function togglePassDisplay(e, idx, encodedPass) {
+    e.stopPropagation();
+    const display = document.getElementById('pass-display-' + idx);
+    const pass = decodeURIComponent(encodedPass);
+    const isMasked = display.textContent.startsWith('•');
+    display.textContent = isMasked ? pass : maskPassword(pass);
+    const icon = e.currentTarget.querySelector('i');
+    icon.className = isMasked ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+    // auto-mask after 3 seconds
+    if (isMasked) setTimeout(() => {
+      display.textContent = maskPassword(pass);
+      icon.className = 'fa-solid fa-eye';
+    }, 3000);
+  }
+
+  function toggleEye(inputId, btn) {
+    const inp = document.getElementById(inputId);
+    const icon = btn.querySelector('i');
+    if (inp.type === 'password') { inp.type = 'text'; icon.className = 'fa-solid fa-eye-slash'; }
+    else { inp.type = 'password'; icon.className = 'fa-solid fa-eye'; }
+  }
+
+  function toggleAddForm() {
+    addFormOpen = !addFormOpen;
+    const form = document.getElementById('add-form');
+    const btn = document.getElementById('toggle-add-btn');
+    form.classList.toggle('open', addFormOpen);
+    btn.innerHTML = addFormOpen
+      ? '<i class="fa-solid fa-xmark"></i> Cancel'
+      : '<i class="fa-solid fa-plus"></i> Add Account';
+    if (addFormOpen) document.getElementById('add-email').focus();
+    document.getElementById('add-msg').textContent = '';
+  }
+
+  function addAccount() {
+    const email = document.getElementById('add-email').value.trim();
+    const password = document.getElementById('add-password').value;
+    const msg = document.getElementById('add-msg');
+    msg.textContent = '';
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      msg.textContent = 'Please enter a valid email address.'; return;
+    }
+    if (!password || password.length < 4) {
+      msg.textContent = 'Password must be at least 4 characters.'; return;
+    }
+
+    const accounts = loadVault();
+    if (accounts.find(a => a.email === email)) {
+      msg.textContent = 'This email is already in your vault.'; return;
+    }
+
+    accounts.push({ email, password, addedAt: Date.now() });
+    saveVault(accounts);
+
+    document.getElementById('add-email').value = '';
+    document.getElementById('add-password').value = '';
+    toggleAddForm();
+    renderVault();
+  }
+
+  function deleteAccount(e, idx) {
+    e.stopPropagation();
+    const accounts = loadVault();
+    accounts.splice(idx, 1);
+    saveVault(accounts);
+    if (selectedAccount === idx) selectedAccount = null;
+    else if (selectedAccount > idx) selectedAccount--;
+    renderVault();
+  }
+
+  /* ══════════════════════════════════════════
+     SCREEN MANAGEMENT
+  ══════════════════════════════════════════ */
+  function setScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function setStep(n) {
+    [1, 2, 3].forEach(i => {
+      const el = document.getElementById('step' + i);
+      el.classList.remove('active', 'done');
+      if (i < n) el.classList.add('done');
+      if (i === n) el.classList.add('active');
+    });
+  }
+
+  function lockOTPBoxes(locked) {
+    for (let i = 0; i < 6; i++) document.getElementById('o' + i).disabled = locked;
+  }
+
+  function setVerifyLoading(loading) {
+    const btn = document.getElementById('verify-btn');
+    btn.disabled = loading;
+    btn.innerHTML = loading ? '<div class="spinner"></div>' : '<span>Verify code</span>';
+    lockOTPBoxes(loading);
+  }
+
+  function setLoginLoading(loading) {
+    const btn = document.getElementById('login-btn');
+    const overlay = document.getElementById('sending-overlay');
+    btn.style.display = loading ? 'none' : 'flex';
+    overlay.classList.toggle('visible', loading);
+  }
+
+  /* ══════════════════════════════════════════
+     TIMER
+  ══════════════════════════════════════════ */
+  function startTimer() {
+    secondsLeft = 120;
+    clearInterval(timerInterval);
+    document.getElementById('resend-btn').disabled = true;
+    const fill = document.getElementById('timer-fill');
+    timerInterval = setInterval(() => {
+      secondsLeft--;
+      const m = Math.floor(secondsLeft / 60);
+      const s = secondsLeft % 60;
+      document.getElementById('timer-text').textContent = m + ':' + String(s).padStart(2, '0');
+      const pct = (secondsLeft / 120) * 100;
+      fill.style.width = pct + '%';
+      fill.style.background = pct > 40 ? 'var(--blue)' : pct > 15 ? 'var(--amber)' : 'var(--red)';
+      if (secondsLeft <= 0) {
+        clearInterval(timerInterval);
+        document.getElementById('timer-text').textContent = 'Expired';
+        document.getElementById('resend-btn').disabled = false;
+        document.getElementById('verify-btn').disabled = true;
+      }
+    }, 1000);
+  }
+
+  /* ══════════════════════════════════════════
+     OTP BOX LOGIC
+  ══════════════════════════════════════════ */
+  for (let i = 0; i < 6; i++) {
+    const box = document.getElementById('o' + i);
+    box.addEventListener('input', e => {
+      if (box.disabled) return;
+      const val = e.target.value.replace(/\D/g, '');
+      e.target.value = val ? val[val.length - 1] : '';
+      e.target.classList.toggle('filled', !!e.target.value);
+      if (e.target.value && i < 5) document.getElementById('o' + (i + 1)).focus();
+      const allFilled = Array.from({length:6}, (_,j) => document.getElementById('o'+j).value).every(v => v);
+      document.getElementById('verify-btn').disabled = !allFilled || secondsLeft <= 0;
+      document.getElementById('otp-msg').textContent = '';
+    });
+    box.addEventListener('keydown', e => {
+      if (box.disabled) return;
+      if (e.key === 'Backspace' && !box.value && i > 0) {
+        const prev = document.getElementById('o' + (i - 1));
+        prev.value = ''; prev.classList.remove('filled'); prev.focus();
+      }
+    });
+    box.addEventListener('paste', e => {
+      if (box.disabled) return;
+      e.preventDefault();
+      const text = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+      for (let j = 0; j < text.length; j++) {
+        const b = document.getElementById('o' + j);
+        if (b) { b.value = text[j]; b.classList.add('filled'); }
+      }
+      const allFilled = Array.from({length:6}, (_,j) => document.getElementById('o'+j).value).every(v => v);
+      document.getElementById('verify-btn').disabled = !allFilled || secondsLeft <= 0;
+      if (text.length === 6) document.getElementById('o5').focus();
+    });
+    box.addEventListener('click', () => { if (box.value && !box.disabled) box.select(); });
+  }
+
+  /* ══════════════════════════════════════════
+     API HANDLERS
+  ══════════════════════════════════════════ */
+  async function handleLogin() {
+    if (selectedAccount === null) return;
+    const accounts = loadVault();
+    const acc = accounts[selectedAccount];
+    if (!acc) return;
+
+    const { email, password } = acc;
+    document.getElementById('login-msg').textContent = '';
+    if (!password) { document.getElementById('login-msg').textContent = 'No password stored for this account.'; return; }
+
+    setLoginLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        userEmail = email;
+        document.getElementById('otp-email').textContent = email;
+        setScreen('screen-otp');
+        setStep(2);
+        startTimer();
+        setTimeout(() => document.getElementById('o0').focus(), 200);
+      } else {
+        document.getElementById('login-msg').textContent = data.message;
+      }
+    } catch {
+      document.getElementById('login-msg').textContent = 'Could not reach server. Is it running?';
+    } finally {
+      setLoginLoading(false);
+    }
+  }
+
+  async function handleVerify() {
+    const otp = Array.from({length:6}, (_,i) => document.getElementById('o'+i).value).join('');
+    document.getElementById('otp-msg').textContent = '';
+    setVerifyLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/verify-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: userEmail, otp }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        lockOTPBoxes(false);
+        for (let i = 0; i < 6; i++) document.getElementById('o'+i).classList.add('success');
+        clearInterval(timerInterval);
+        setTimeout(() => { setScreen('screen-success'); setStep(3); }, 600);
+      } else {
+        lockOTPBoxes(false);
+        document.getElementById('otp-msg').textContent = data.message;
+        for (let i = 0; i < 6; i++) {
+          document.getElementById('o'+i).classList.add('error');
+          document.getElementById('o'+i).classList.remove('filled');
+        }
+        setTimeout(() => {
+          for (let i = 0; i < 6; i++) {
+            document.getElementById('o'+i).value = '';
+            document.getElementById('o'+i).classList.remove('error', 'filled');
+          }
+          document.getElementById('verify-btn').disabled = true;
+          document.getElementById('o0').focus();
+        }, 700);
+      }
+    } catch {
+      lockOTPBoxes(false);
+      document.getElementById('otp-msg').textContent = 'Could not reach server. Is it running?';
+    } finally {
+      const btn = document.getElementById('verify-btn');
+      if (!btn.innerHTML.includes('success')) {
+        btn.innerHTML = '<span>Verify code</span>';
+        btn.disabled = true;
+      }
+    }
+  }
+
+  async function handleResend() {
+    document.getElementById('resend-btn').disabled = true;
+    document.getElementById('otp-msg').textContent = '';
+    for (let i = 0; i < 6; i++) {
+      document.getElementById('o'+i).value = '';
+      document.getElementById('o'+i).classList.remove('filled', 'error');
+    }
+    lockOTPBoxes(false);
+    document.getElementById('verify-btn').disabled = true;
+    try {
+      const res = await fetch(`${API_BASE}/send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: userEmail }),
+      });
+      const data = await res.json();
+      if (data.success) { startTimer(); document.getElementById('o0').focus(); }
+      else document.getElementById('otp-msg').textContent = data.message;
+    } catch {
+      document.getElementById('otp-msg').textContent = 'Could not reach server.';
+    }
+  }
+
+  function resetApp() {
+    clearInterval(timerInterval);
+    setScreen('screen-vault');
+    setStep(1);
+    document.getElementById('login-msg').textContent = '';
+    lockOTPBoxes(false);
+    for (let i = 0; i < 6; i++) {
+      document.getElementById('o'+i).value = '';
+      document.getElementById('o'+i).classList.remove('filled', 'error', 'success');
+    }
+    renderVault();
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      if (document.getElementById('screen-vault').classList.contains('active') && selectedAccount !== null) handleLogin();
+      if (document.getElementById('add-form').classList.contains('open')) addAccount();
+    }
+  });
+
+  /* ══════════════════════════════════════════
+     BOOT
+  ══════════════════════════════════════════ */
+  renderVault();
+</script>
+</body>
+</html>
